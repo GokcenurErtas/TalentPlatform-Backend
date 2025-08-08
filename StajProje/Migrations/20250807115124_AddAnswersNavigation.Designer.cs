@@ -12,8 +12,8 @@ using StajProje.Data;
 namespace StajProje.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250804132406_AddJobAd")]
-    partial class AddJobAd
+    [Migration("20250807115124_AddAnswersNavigation")]
+    partial class AddAnswersNavigation
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -169,7 +169,7 @@ namespace StajProje.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("CompanyId")
+                    b.Property<int?>("CompanyId")
                         .HasColumnType("int");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -182,6 +182,12 @@ namespace StajProje.Migrations
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<string>("FirstName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
@@ -254,6 +260,44 @@ namespace StajProje.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("StajProje.Models.JobAdFormField", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("JobAdId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Options")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobAdId");
+
+                    b.ToTable("JobAdFormFields");
+                });
+
             modelBuilder.Entity("StajProje.Models.JobAdd", b =>
                 {
                     b.Property<int>("Id")
@@ -280,6 +324,66 @@ namespace StajProje.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("JobAds");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobApplication", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ApplicantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FormData")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("JobAdId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicantId");
+
+                    b.HasIndex("JobAdId");
+
+                    b.ToTable("JobApplications");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobApplicationAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FieldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("FieldId");
+
+                    b.ToTable("JobApplicationAnswers");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
@@ -338,15 +442,78 @@ namespace StajProje.Migrations
                     b.HasOne("StajProje.Models.Company", "Company")
                         .WithMany("Users")
                         .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobAdFormField", b =>
+                {
+                    b.HasOne("StajProje.Models.JobAdd", "JobAd")
+                        .WithMany("FormFields")
+                        .HasForeignKey("JobAdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobAd");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobApplication", b =>
+                {
+                    b.HasOne("StajProje.Models.ApplicationUser", "Applicant")
+                        .WithMany()
+                        .HasForeignKey("ApplicantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StajProje.Models.JobAdd", "JobAd")
+                        .WithMany()
+                        .HasForeignKey("JobAdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Applicant");
+
+                    b.Navigation("JobAd");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobApplicationAnswer", b =>
+                {
+                    b.HasOne("StajProje.Models.JobApplication", "Application")
+                        .WithMany("Answers")
+                        .HasForeignKey("ApplicationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Company");
+                    b.HasOne("StajProje.Models.JobAdFormField", "Field")
+                        .WithMany("Answers")
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Field");
                 });
 
             modelBuilder.Entity("StajProje.Models.Company", b =>
                 {
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobAdFormField", b =>
+                {
+                    b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobAdd", b =>
+                {
+                    b.Navigation("FormFields");
+                });
+
+            modelBuilder.Entity("StajProje.Models.JobApplication", b =>
+                {
+                    b.Navigation("Answers");
                 });
 #pragma warning restore 612, 618
         }

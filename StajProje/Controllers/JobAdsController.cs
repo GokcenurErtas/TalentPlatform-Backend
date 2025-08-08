@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StajProje.Data;
+using StajProje.Dtos;
 using StajProje.Models;
 
 namespace StajProje.Controllers
@@ -18,14 +18,17 @@ namespace StajProje.Controllers
         private readonly UserManager<ApplicationUser> _userMgr;
 
         public JobAdsController(AppDbContext db,
-                                      UserManager<ApplicationUser> userMgr)  // ← parametreye ekleyin
+                                      UserManager<ApplicationUser> userMgr)  
         {
             _db = db;
             _userMgr = userMgr;
         }
 
+
+
+
         [HttpGet]
-        [Authorize(Policy = "HrDirectorOnly")]
+        [Authorize(Roles = "HrDirector")]
         public async Task<IActionResult> GetAll()
         {
             var user = await _userMgr.GetUserAsync(User);
@@ -39,7 +42,7 @@ namespace StajProje.Controllers
         }
 
         [HttpGet("my")]
-        [Authorize(Policy = "HrSpecialistOnly")]
+         [Authorize(Roles = "HrSpecialist")]
         public async Task<IActionResult> GetMine()
         {
             var user = await _userMgr.GetUserAsync(User);
@@ -53,18 +56,62 @@ namespace StajProje.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] JobAdd dto)
+        [Authorize(Roles = "HrDirector,HrSpecialist")]
+
+        public async Task<IActionResult> Create([FromBody] CreateJobAdDto dto)
         {
             var user = await _userMgr.GetUserAsync(User);
-            if (user == null)
-                return Unauthorized();
+            if (user == null) return Unauthorized();
 
-            dto.CreatedByUserId = user.Id.ToString();
-            dto.CompanyId = user.CompanyId;
-
-            _db.JobAds.Add(dto);
+            var job = new JobAdd
+            {
+                Title = dto.Title,
+                Description = dto.Description,
+                CreatedByUserId = user.Id.ToString(),
+                CompanyId = user.CompanyId!.Value
+            };
+            _db.JobAds.Add(job);
             await _db.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetAll), new { id = dto.Id }, dto);
+
+            var fields = dto.FormFields.Select(f => new JobAdFormField
+            {
+                JobAdId = job.Id,
+                Label = f.Label,
+                Key = f.Key,
+                IsRequired = f.IsRequired,
+                Order = f.Order,
+                Type = f.Type,
+                Options = f.Options
+            });
+            _db.JobAdFormFields.AddRange(fields);
+            await _db.SaveChangesAsync();
+
+            return Ok(new { message = "İlan oluşturuldu", jobId = job.Id });
+        }
+        [HttpGet("{jobAdId}/formfields")]
+        [Authorize(Roles = "Applicant")]
+        public async Task<IActionResult> GetFormFields(int jobAdId)
+        {
+            var fields = await _db.JobAdFormFields
+                                 .Where(f => f.JobAdId == jobAdId)
+                                 .OrderBy(f => f.Order)
+                                 .Select(f => new
+                                 {
+                                     f.Id,
+                                     f.Label,
+                                     f.Key,
+                                     f.IsRequired,
+                                     f.Type,
+                                     Options = f.Options == null
+                                         ? null
+                                         : f.Options.Split(',', StringSplitOptions.TrimEntries)
+                                 })
+                                 .ToListAsync();
+
+            if (!fields.Any())
+                return NotFound($"JobAd {jobAdId} için form alanı bulunamadı.");
+
+            return Ok(fields);
         }
 
         [HttpPut("{id}")]
@@ -78,16 +125,13 @@ namespace StajProje.Controllers
             if (existing == null)
                 return NotFound();
 
-            // Yetki kontrolü
             if (User.IsInRole("HrDirector"))
             {
-                // Director, kendi şirketi dışındaki ilanları güncelleyemez
                 if (existing.CompanyId != user.CompanyId)
                     return Forbid();
             }
             else if (User.IsInRole("HrSpecialist"))
             {
-                // Specialist, sadece kendi oluşturduklarını güncelleyebilir
                 if (existing.CreatedByUserId != user.Id.ToString())
                     return Forbid();
             }
@@ -98,14 +142,12 @@ namespace StajProje.Controllers
 
             existing.Title = updatedDto.Title;
             existing.Description = updatedDto.Description;
-            // ... eğer başka alanlar varsa onlar da burada...
 
             await _db.SaveChangesAsync();
             return Ok();
 
         }
 
-        // DELETE: api/jobads/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -117,7 +159,6 @@ namespace StajProje.Controllers
             if (existing == null)
                 return NotFound();
 
-            // Yetki kontrolü
             if (User.IsInRole("HrDirector"))
             {
                 if (existing.CompanyId != user.CompanyId)
@@ -136,7 +177,6 @@ namespace StajProje.Controllers
             _db.JobAds.Remove(existing);
             await _db.SaveChangesAsync();
 
-            // 200 dönecek şekilde Ok() kullan
             return Ok(new
             {
                 message = "Job ad deleted successfully",

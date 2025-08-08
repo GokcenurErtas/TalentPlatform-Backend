@@ -2,10 +2,11 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using StajProje.Data;
 using StajProje.Models;
-using Microsoft.OpenApi.Models;
 using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +25,6 @@ var jwtKey = builder.Configuration["Jwt:Key"]!;
 var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
 builder.Services.AddSwaggerGen(c =>
 {
-    // JWT Bearer tanýmý
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -35,7 +35,6 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Lütfen 'Bearer {token}' formatýnda JWT’nizi girin."
     });
 
-    // Tüm endpoint’lerde varsayýlan olarak bu security þemasýný kullan
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -76,8 +75,14 @@ builder.Services.AddAuthorization(opts =>
     opts.AddPolicy("HrSpecialistOnly", p => p.RequireRole("HrSpecialist"));
 });
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+builder.Services.AddControllers()
+    .AddJsonOptions(opts =>
+    {
+        opts.JsonSerializerOptions.Converters
+            .Add(new JsonStringEnumConverter());
+        opts.JsonSerializerOptions.ReferenceHandler
+            = ReferenceHandler.IgnoreCycles;
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -89,11 +94,14 @@ using (var scope = app.Services.CreateScope())
     var roleMgr = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
     await DataSeeder.SeedRolesAsync(roleMgr);
 }
-// Configure the HTTP request pipeline.
+app.UseDeveloperExceptionPage();    
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "API V1");
+    });
 }
 
 app.UseHttpsRedirection();

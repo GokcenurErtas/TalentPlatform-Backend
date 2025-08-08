@@ -17,6 +17,22 @@
   },
   {
     "ContainingType": "StajProje.Controllers.AccountController",
+    "Method": "RegisterApplicant",
+    "RelativePath": "api/Account/register-applicant",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "StajProje.Dtos.RegisterApplicantDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.AccountController",
     "Method": "RegisterCompany",
     "RelativePath": "api/Account/register-company",
     "HttpMethod": "POST",
@@ -45,6 +61,73 @@
         "IsRequired": true
       }
     ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.ApplicationsController",
+    "Method": "Apply",
+    "RelativePath": "api/Applications",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "dto",
+        "Type": "StajProje.Dtos.CreateJobApplicationDto",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.ApplicationsController",
+    "Method": "UpdateApplicationStatus",
+    "RelativePath": "api/Applications/{applicationId}/status",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "applicationId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "decision",
+        "Type": "System.String",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.ApplicationsController",
+    "Method": "GetAllJobs",
+    "RelativePath": "api/Applications/all",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.ApplicationsController",
+    "Method": "GetMyApplications",
+    "RelativePath": "api/Applications/myapplications",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.ApplicationsController",
+    "Method": "GetApplicantsForMyJobs",
+    "RelativePath": "api/Applications/myjobs/applicants",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {
@@ -77,7 +160,7 @@
     "Parameters": [
       {
         "Name": "dto",
-        "Type": "StajProje.Models.JobAdd",
+        "Type": "StajProje.Dtos.CreateJobAdDto",
         "IsRequired": true
       }
     ],
@@ -114,6 +197,22 @@
     "Parameters": [
       {
         "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "StajProje.Controllers.JobAdsController",
+    "Method": "GetFormFields",
+    "RelativePath": "api/JobAds/{jobAdId}/formfields",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "jobAdId",
         "Type": "System.Int32",
         "IsRequired": true
       }

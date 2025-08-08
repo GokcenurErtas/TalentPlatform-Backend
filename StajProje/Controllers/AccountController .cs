@@ -37,7 +37,7 @@ namespace StajProje.Controllers
             {
                 Name = dto.CompanyName,
                 Description = dto.Description,
-                CreatedAt = DateTime.UtcNow    // <— burası eklendi
+                CreatedAt = DateTime.UtcNow   
 
             };
             _db.Companies.Add(company);
@@ -69,7 +69,6 @@ namespace StajProje.Controllers
             if (user == null || !await _userMgr.CheckPasswordAsync(user, dto.Password))
                 return Unauthorized("Geçersiz kullanıcı adı veya şifre.");
 
-            // Roller ve temel claim’ler
             var claims = new List<Claim>
     {
         new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
@@ -100,12 +99,12 @@ namespace StajProje.Controllers
         [HttpPost("register-user")]
         public async Task<IActionResult> RegisterUser([FromBody] RegisterUserDto dto)
         {
-            // 1) Şirket var mı kontrolü
+           
             var company = await _db.Companies.FindAsync(dto.CompanyId);
             if (company == null)
                 return BadRequest($"CompanyId {dto.CompanyId} bulunamadı.");
 
-            // 2) Kullanıcı oluştur
+           
             var user = new ApplicationUser
             {
                 UserName = dto.UserEmail,
@@ -116,12 +115,41 @@ namespace StajProje.Controllers
             if (!createRes.Succeeded)
                 return BadRequest(createRes.Errors);
 
-            // 3) Rol ata
+            
             if (!await _roleMgr.RoleExistsAsync(dto.Role))
                 return BadRequest($"Role '{dto.Role}' tanımlı değil.");
             await _userMgr.AddToRoleAsync(user, dto.Role);
 
             return Ok(new { user.Id, dto.Role, dto.CompanyId });
+        }
+
+        [HttpPost("register-applicant")]
+        public async Task<IActionResult> RegisterApplicant([FromBody] RegisterApplicantDto dto)
+        {
+
+            var user = new ApplicationUser
+            {
+                UserName = dto.UserEmail,
+                Email = dto.UserEmail,
+                FirstName = dto.FirstName,
+                LastName = dto.LastName,
+                CompanyId = null
+            };
+            var createRes = await _userMgr.CreateAsync(user, dto.Password);
+            if (!createRes.Succeeded)
+                return BadRequest(createRes.Errors);
+
+            const string role = "Applicant";
+            if (!await _roleMgr.RoleExistsAsync(role))
+                return StatusCode(500, $"Role '{role}' bulunamadı.");
+            await _userMgr.AddToRoleAsync(user, role);
+
+           
+            return Ok(new
+            {
+                message = "Aday kaydı başarılı. Giriş yapıp başvuru yapabilirsiniz.",
+                userId = user.Id
+            });
         }
     }
 }
