@@ -10,6 +10,18 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// CORS eklemesi
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", builder =>
+    {
+        builder.WithOrigins("http://localhost:3000")  // Frontend adresi
+               .AllowAnyHeader()
+               .AllowAnyMethod()
+               .AllowCredentials();  // Eğer cookie/auth kullanılacaksa gerekebilir
+    });
+});
+
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
@@ -23,6 +35,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<int>>(opt =>
 
 var jwtKey = builder.Configuration["Jwt:Key"]!;
 var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -32,7 +45,7 @@ builder.Services.AddSwaggerGen(c =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "L�tfen 'Bearer {token}' format�nda JWT�nizi girin."
+        Description = "Lütfen 'Bearer {token}' formatinda JWT'nizi girin."
     });
 
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -50,6 +63,7 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -86,7 +100,6 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -94,7 +107,8 @@ using (var scope = app.Services.CreateScope())
     var roleMgr = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
     await DataSeeder.SeedRolesAsync(roleMgr);
 }
-app.UseDeveloperExceptionPage();    
+
+app.UseDeveloperExceptionPage();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -104,7 +118,10 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+//app.UseHttpsRedirection();
+
+// ** CORS middleware’i mutlaka Authentication ve Authorization’dan önce çağrılmalı! **
+app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

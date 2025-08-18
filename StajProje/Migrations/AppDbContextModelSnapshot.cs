@@ -338,7 +338,6 @@ namespace StajProje.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("FormData")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("JobAdId")

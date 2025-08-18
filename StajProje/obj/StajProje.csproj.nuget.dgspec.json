@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\hz ali\\gitea\\StajProje\\StajProje\\StajProje.csproj": {}
+    "C:\\Users\\ertas\\Desktop\\TalentPlatform\\StajProje\\StajProje.csproj": {}
   },
   "projects": {
-    "C:\\Users\\hz ali\\gitea\\StajProje\\StajProje\\StajProje.csproj": {
+    "C:\\Users\\ertas\\Desktop\\TalentPlatform\\StajProje\\StajProje.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\hz ali\\gitea\\StajProje\\StajProje\\StajProje.csproj",
+        "projectUniqueName": "C:\\Users\\ertas\\Desktop\\TalentPlatform\\StajProje\\StajProje.csproj",
         "projectName": "StajProje",
-        "projectPath": "C:\\Users\\hz ali\\gitea\\StajProje\\StajProje\\StajProje.csproj",
-        "packagesPath": "C:\\Users\\hz ali\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\hz ali\\gitea\\StajProje\\StajProje\\obj\\",
+        "projectPath": "C:\\Users\\ertas\\Desktop\\TalentPlatform\\StajProje\\StajProje.csproj",
+        "packagesPath": "C:\\Users\\ertas\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\ertas\\Desktop\\TalentPlatform\\StajProje\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\hz ali\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\ertas\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -96,7 +96,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.302/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.304/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

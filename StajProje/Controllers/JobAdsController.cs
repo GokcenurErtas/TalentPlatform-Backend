@@ -11,21 +11,17 @@ namespace StajProje.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]  
-
     public class JobAdsController : ControllerBase
     {
         private readonly AppDbContext _db;
         private readonly UserManager<ApplicationUser> _userMgr;
 
         public JobAdsController(AppDbContext db,
-                                      UserManager<ApplicationUser> userMgr)  
+                                UserManager<ApplicationUser> userMgr)  
         {
             _db = db;
             _userMgr = userMgr;
         }
-
-
-
 
         [HttpGet]
         [Authorize(Roles = "HrDirector")]
@@ -42,7 +38,7 @@ namespace StajProje.Controllers
         }
 
         [HttpGet("my")]
-         [Authorize(Roles = "HrSpecialist")]
+        [Authorize(Roles = "HrSpecialist,HrDirector")]
         public async Task<IActionResult> GetMine()
         {
             var user = await _userMgr.GetUserAsync(User);
@@ -55,9 +51,19 @@ namespace StajProje.Controllers
             return Ok(mine);
         }
 
+        [HttpGet("company/{companyId}")]
+        [Authorize(Roles = "HrDirector,HrSpecialist,Applicant")]
+        public async Task<IActionResult> GetCompanyJobAds(int companyId)
+        {
+            var ads = await _db.JobAds
+                .Where(j => j.CompanyId == companyId)
+                .ToListAsync();
+
+            return Ok(ads);
+        }
+
         [HttpPost]
         [Authorize(Roles = "HrDirector,HrSpecialist")]
-
         public async Task<IActionResult> Create([FromBody] CreateJobAdDto dto)
         {
             var user = await _userMgr.GetUserAsync(User);
@@ -88,6 +94,7 @@ namespace StajProje.Controllers
 
             return Ok(new { message = "İlan oluşturuldu", jobId = job.Id });
         }
+
         [HttpGet("{jobAdId}/formfields")]
         [Authorize(Roles = "Applicant")]
         public async Task<IActionResult> GetFormFields(int jobAdId)
@@ -145,7 +152,6 @@ namespace StajProje.Controllers
 
             await _db.SaveChangesAsync();
             return Ok();
-
         }
 
         [HttpDelete("{id}")]
@@ -174,7 +180,20 @@ namespace StajProje.Controllers
                 return Forbid();
             }
 
+            var fields = await _db.JobAdFormFields
+                                  .Where(f => f.JobAdId == id)
+                                  .ToListAsync();
+
+            foreach (var field in fields)
+            {
+                var answers = _db.JobApplicationAnswers
+                                 .Where(a => a.FieldId == field.Id);
+                _db.JobApplicationAnswers.RemoveRange(answers);
+            }
+
+            _db.JobAdFormFields.RemoveRange(fields);
             _db.JobAds.Remove(existing);
+
             await _db.SaveChangesAsync();
 
             return Ok(new
@@ -183,7 +202,5 @@ namespace StajProje.Controllers
                 deletedId = id
             });
         }
-
     }
 }
-
