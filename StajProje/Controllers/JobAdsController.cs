@@ -24,13 +24,21 @@ namespace StajProje.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = "HrDirector")]
+        [Authorize(Roles = "Applicant,HrDirector,HrSpecialist")]
         public async Task<IActionResult> GetAll()
         {
             var user = await _userMgr.GetUserAsync(User);
             if (user == null)
                 return Unauthorized();
 
+            // Applicant → tüm ilanları görsün
+            if (User.IsInRole("Applicant"))
+            {
+                var allAds = await _db.JobAds.ToListAsync();
+                return Ok(allAds);
+            }
+
+            // HR Director veya Specialist → sadece kendi şirket ilanlarını görsün
             var list = await _db.JobAds
                                 .Where(j => j.CompanyId == user.CompanyId)
                                 .ToListAsync();
@@ -204,3 +212,4 @@ namespace StajProje.Controllers
         }
     }
 }
+

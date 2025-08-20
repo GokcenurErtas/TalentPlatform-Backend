@@ -87,6 +87,8 @@ builder.Services.AddAuthorization(opts =>
 {
     opts.AddPolicy("HrDirectorOnly", p => p.RequireRole("HrDirector"));
     opts.AddPolicy("HrSpecialistOnly", p => p.RequireRole("HrSpecialist"));
+    // İstersen Applicant için policy de ekleyebilirsin
+    opts.AddPolicy("ApplicantOnly", p => p.RequireRole("Applicant"));
 });
 
 builder.Services.AddControllers()
@@ -102,10 +104,19 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Roller otomatik seed edilsin
 using (var scope = app.Services.CreateScope())
 {
     var roleMgr = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
-    await DataSeeder.SeedRolesAsync(roleMgr);
+    string[] roles = { "Applicant", "HrDirector", "HrSpecialist" };
+
+    foreach (var role in roles)
+    {
+        if (!await roleMgr.RoleExistsAsync(role))
+        {
+            await roleMgr.CreateAsync(new IdentityRole<int>(role));
+        }
+    }
 }
 
 app.UseDeveloperExceptionPage();

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("StajProje")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+da9be3298a1f861b0033b28060d76578c5bc31f6")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d21472f78be42f3740ce6fe9453deee4c6f80933")]
 [assembly: System.Reflection.AssemblyProductAttribute("StajProje")]
 [assembly: System.Reflection.AssemblyTitleAttribute("StajProje")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
