@@ -31,14 +31,12 @@ namespace StajProje.Controllers
             if (user == null)
                 return Unauthorized();
 
-            // Applicant → tüm ilanları görsün
             if (User.IsInRole("Applicant"))
             {
                 var allAds = await _db.JobAds.ToListAsync();
                 return Ok(allAds);
             }
 
-            // HR Director veya Specialist → sadece kendi şirket ilanlarını görsün
             var list = await _db.JobAds
                                 .Where(j => j.CompanyId == user.CompanyId)
                                 .ToListAsync();
@@ -130,7 +128,8 @@ namespace StajProje.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] JobAdd updatedDto)
+        [Authorize(Roles = "HrDirector,HrSpecialist")]
+        public async Task<IActionResult> Update(int id, [FromBody] CreateJobAdDto updatedDto)
         {
             var user = await _userMgr.GetUserAsync(User);
             if (user == null)
@@ -140,29 +139,54 @@ namespace StajProje.Controllers
             if (existing == null)
                 return NotFound();
 
-            if (User.IsInRole("HrDirector"))
-            {
-                if (existing.CompanyId != user.CompanyId)
-                    return Forbid();
-            }
-            else if (User.IsInRole("HrSpecialist"))
-            {
-                if (existing.CreatedByUserId != user.Id.ToString())
-                    return Forbid();
-            }
-            else
-            {
+            if (User.IsInRole("HrDirector") && existing.CompanyId != user.CompanyId)
                 return Forbid();
-            }
+
+            if (User.IsInRole("HrSpecialist") && existing.CreatedByUserId != user.Id.ToString())
+                return Forbid();
 
             existing.Title = updatedDto.Title;
             existing.Description = updatedDto.Description;
 
+            var existingFields = await _db.JobAdFormFields
+                                          .Where(f => f.JobAdId == id)
+                                          .ToListAsync();
+
+            foreach (var fieldDto in updatedDto.FormFields)
+            {
+                var match = existingFields.FirstOrDefault(f =>
+                    f.Label == fieldDto.Label && f.Key == fieldDto.Key);
+
+                if (match != null)
+                {
+                    match.IsRequired = fieldDto.IsRequired;
+                    match.Order = fieldDto.Order;
+                    match.Type = fieldDto.Type;
+                    match.Options = fieldDto.Options;
+                }
+                else
+                {
+                    var newField = new JobAdFormField
+                    {
+                        JobAdId = id,
+                        Label = fieldDto.Label,
+                        Key = fieldDto.Key,
+                        IsRequired = fieldDto.IsRequired,
+                        Order = fieldDto.Order,
+                        Type = fieldDto.Type,
+                        Options = fieldDto.Options
+                    };
+                    _db.JobAdFormFields.Add(newField);
+                }
+            }
+
             await _db.SaveChangesAsync();
-            return Ok();
+
+            return Ok(new { message = "İlan ve form alanları başarıyla güncellendi" });
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "HrDirector,HrSpecialist")]
         public async Task<IActionResult> Delete(int id)
         {
             var user = await _userMgr.GetUserAsync(User);
@@ -173,20 +197,11 @@ namespace StajProje.Controllers
             if (existing == null)
                 return NotFound();
 
-            if (User.IsInRole("HrDirector"))
-            {
-                if (existing.CompanyId != user.CompanyId)
-                    return Forbid();
-            }
-            else if (User.IsInRole("HrSpecialist"))
-            {
-                if (existing.CreatedByUserId != user.Id.ToString())
-                    return Forbid();
-            }
-            else
-            {
+            if (User.IsInRole("HrDirector") && existing.CompanyId != user.CompanyId)
                 return Forbid();
-            }
+
+            if (User.IsInRole("HrSpecialist") && existing.CreatedByUserId != user.Id.ToString())
+                return Forbid();
 
             var fields = await _db.JobAdFormFields
                                   .Where(f => f.JobAdId == id)
@@ -210,6 +225,40 @@ namespace StajProje.Controllers
                 deletedId = id
             });
         }
+
+        [HttpDelete("applications/{id}")]
+        [Authorize(Roles = "HrDirector,HrSpecialist")]
+        public async Task<IActionResult> DeleteApplication(int id)
+        {
+            var user = await _userMgr.GetUserAsync(User);
+            if (user == null)
+                return Unauthorized();
+
+            var application = await _db.JobApplications
+                                       .Include(a => a.JobAd)
+                                       .FirstOrDefaultAsync(a => a.Id == id);
+            if (application == null)
+                return NotFound("Başvuru bulunamadı");
+
+            if (User.IsInRole("HrDirector") && application.JobAd.CompanyId != user.CompanyId)
+                return Forbid();
+
+            if (User.IsInRole("HrSpecialist") && application.JobAd.CreatedByUserId != user.Id.ToString())
+                return Forbid();
+
+            var answers = _db.JobApplicationAnswers
+                             .Where(a => a.ApplicationId == id);
+            _db.JobApplicationAnswers.RemoveRange(answers);
+
+            _db.JobApplications.Remove(application);
+
+            await _db.SaveChangesAsync();
+
+            return Ok(new { message = "Başvuru silindi", deletedId = id });
+        }
     }
 }
+
+
+
 
